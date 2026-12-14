@@ -1,17 +1,71 @@
-# Asteroids
+# VOID
 
-A version of the classic arcade game Asteroids, written in Python with pygame as part of the [Boot.dev](https://www.boot.dev) course.
+A lone ship crosses an eclipse. Clear each sector before the fragments close in.
 
-## Controls
+VOID started as my Boot.dev Asteroids project. The original lives on the
+`bootdev-original` branch at `1db797e`. The enhanced game lives on `void-enhanced`.
 
-- **W / S**: move forward and back
-- **A / D**: turn
-- **Space**: shoot
+## Run
 
-Big asteroids split into smaller ones when you hit them. Don't get hit.
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/), open a terminal
+in this directory and run the following commands. The first run may download Python
+3.13 and Pygame 2.6.1.
 
-## Run it
-
-```bash
+```sh
+uv sync --locked
 uv run main.py
 ```
+
+Start in a 1280 × 720 window. Headphones at low volume are a good starting point.
+The game also works without a sound device.
+
+## Flight manual
+
+| Keys | Action |
+| --- | --- |
+| Enter | Launch from title |
+| W/S or up/down | Thrust or reverse. Release to coast |
+| A/D or left/right | Rotate |
+| Space | Hold to fire |
+| B | Drop a stationary bomb. Detonates after 0.85 seconds, safe for the ship |
+| P or Esc | Pause or resume |
+| C / O | Controls / settings from title or pause |
+| X | Toggle camera shake in settings |
+| M / minus / plus or equals | Mute / quieter / louder |
+| F | Toggle fullscreen |
+| T | Return to title from pause, ending the run |
+| R | Restart after signal loss |
+| Esc | Back from submenus or game over, quit from title |
+
+Start with three lives, three seconds of protection and two bombs. Clear a wave
+to recover one bomb, up to three. Space wraps around both axes. Shots last
+1.05 seconds. Large, medium and small rocks award 50, 100 and 150 points.
+A hit breaks a large or medium rock into two faster fragments. A bomb breaks
+one generation within 210 pixels, so watch for incoming debris.
+
+Collect cyan diamonds before they vanish after ten seconds. Shield breaks rocks
+on contact. Boost raises thrust and top speed. Rapid and spread replace one
+another. Each lasts twelve seconds. Life repairs one lost hull. Dying clears
+temporary effects. New waves increase the number and speed of rocks up to a cap.
+
+The local record is stored in `.void-best` beside the source. It lasts only for
+the session if saving fails. Settings reset at launch. Boot.dev logs are written
+in the working directory. The program creates its own graphics and audio.
+
+## Read the code
+
+1. Start in `main.py` for events, state transitions and small physics steps.
+2. Follow `Game.update` in `game.py` for sprite groups, pickups, scoring and collisions.
+3. Compare `circleshape.py` with `player.py`. The shortest displacement across a
+   seam makes a target just beyond the opposite edge reachable. Projecting the
+   rock center onto a hull edge finds the nearest point on that edge.
+4. Trace the wave budget in `asteroidfield.py`, splitting in `asteroid.py`,
+   and projectile and bomb lifetimes in `shot.py`. Tune movement in `constants.py`.
+5. Explore `atmosphere.py` for cached scenery and particles, `interface.py` for
+   drawing and menus, `sound.py` for synthesized PCM, and `logger.py` for course logs.
+
+Run `uv run python -m unittest -v` for the headless checks in `test_void.py`.
+
+## Coursework
+
+[![Boot.dev Learn Object Oriented Programming in Python certificate](https://api.boot.dev/v1/static/certificate/90992e86-e738-423b-9547-4bdebbddbb9b)](https://www.boot.dev/certificates/90992e86-e738-423b-9547-4bdebbddbb9b)

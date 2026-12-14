@@ -24,7 +24,19 @@ class CircleShape(pygame.sprite.Sprite):
         # must override
         pass
 
-
     def collides_with(self, other):
-        distance = self.position.distance_to(other.position)
+        distance = self.offset_to(other).length()
         return distance <= self.radius + other.radius
+
+    def wrap(self):
+        from constants import SCREEN_WIDTH, SCREEN_HEIGHT
+
+        self.position.x %= SCREEN_WIDTH
+        self.position.y %= SCREEN_HEIGHT
+
+    def offset_to(self, other):
+        """Shortest displacement across a repeating playfield."""
+        from constants import SCREEN_WIDTH as W, SCREEN_HEIGHT as H
+
+        x, y = other.position - self.position
+        return pygame.Vector2((x + W / 2) % W - W / 2, (y + H / 2) % H - H / 2)

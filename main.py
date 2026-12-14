@@ -1,65 +1,120 @@
+import random
 import pygame
-from player import Player
-from constants import SCREEN_HEIGHT, SCREEN_WIDTH
+from atmosphere import Sky
+from constants import SCREEN_WIDTH, SCREEN_HEIGHT
+from game import Game
+from interface import Interface
 from logger import log_state
-from asteroid import Asteroid
-from asteroidfield import AsteroidField
-import sys
-from logger import log_event
-from shot import Shot
+from sound import Audio
+
+SIZE = SCREEN_WIDTH, SCREEN_HEIGHT
+
+
+def display(fullscreen):
+    try:
+        if fullscreen:
+            return pygame.display.set_mode(SIZE, pygame.SCALED | pygame.FULLSCREEN)
+    except pygame.error:
+        pass
+    return pygame.display.set_mode(SIZE)
 
 
 def main():
-    print(f"Starting Asteroids with pygame version: {pygame.version.ver}")
-    print(f"Screen width: {SCREEN_WIDTH}")
-    print(f"Screen height: {SCREEN_HEIGHT}")
-
+    pygame.mixer.pre_init(22050, -16, 1, 512, allowedchanges=0)
     pygame.init()
-    updatable = pygame.sprite.Group()
-    drawable = pygame.sprite.Group()
-    shots = pygame.sprite.Group()
-    Shot.containers = (shots, updatable, drawable)
-
-    Player.containers = (updatable, drawable)
-
-    asteroids = pygame.sprite.Group()
-
-    Asteroid.containers = (asteroids, updatable, drawable)
-
-    AsteroidField.containers = (updatable,)
-    asteroid_field = AsteroidField()
-
-    player = Player(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2)
-    screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
+    pygame.display.set_caption("VOID")
+    window = display(False)
+    screen = pygame.Surface(SIZE)
     clock = pygame.time.Clock()
-    dt = 0.0
-
+    sky = Sky()
+    ui = Interface()
+    audio = Audio()
+    game = None
+    state = previous = "title"
+    fullscreen = reduced = False
+    fade = 255
     while True:
+        dt = min(clock.tick(60) / 1000, 0.05)
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
-                pygame.quit()
                 return
+            if event.type == pygame.WINDOWFOCUSLOST and state == "play":
+                state = "pause"
+            if event.type != pygame.KEYDOWN:
+                continue
+            key = event.key
+            if key == pygame.K_f:
+                fullscreen = not fullscreen
+                window = display(fullscreen)
+            elif key == pygame.K_m:
+                audio.muted = not audio.muted
+            elif key in (pygame.K_MINUS, pygame.K_EQUALS, pygame.K_PLUS):
+                change = -1 if key == pygame.K_MINUS else 1
+                audio.volume = max(0, min(10, audio.volume + change))
+            elif state == "settings" and key == pygame.K_x:
+                reduced = not reduced
+            elif state in ("controls", "settings"):
+                if key == pygame.K_ESCAPE:
+                    state = previous
+            elif state in ("title", "pause") and key in (pygame.K_c, pygame.K_o):
+                previous = state
+                state = "controls" if key == pygame.K_c else "settings"
+            elif (state == "title" and key == pygame.K_RETURN) or (
+                state == "over" and key == pygame.K_r
+            ):
+                game = Game(audio)
+                # Boot.dev inspects the calling function for local groups.
+                updatable, shots, asteroids = game.all, game.shots, game.rocks
+                state = "play"
+                fade = 190
+            elif state == "play":
+                if key in (pygame.K_ESCAPE, pygame.K_p):
+                    state = "pause"
+                elif key == pygame.K_b and game.player.drop():
+                    audio.play("drop")
+                continue
+            elif state == "pause" and key in (pygame.K_ESCAPE, pygame.K_p):
+                state = "play"
+            elif (state == "pause" and key == pygame.K_t) or (
+                state == "over" and key == pygame.K_ESCAPE
+            ):
+                state = "title"
+                game = None
+            elif state == "title" and key == pygame.K_ESCAPE:
+                return
+            audio.play("menu")
 
-        screen.fill("black")
-        updatable.update(dt)
-        for asteroid in asteroids:
-            if asteroid.collides_with(player):
-                log_event("player_hit")
-                print("Game over!")
-                sys.exit()
-
-            for shot in shots:
-                if asteroid.collides_with(shot):
-                    log_event("asteroid_shot")
-                    asteroid.split()
-                    shot.kill()
-                    break
-        for sprite in drawable:
-            sprite.draw(screen)
+        if state == "play":
+            # Small physics steps keep fast shots from skipping through rocks.
+            remaining = dt
+            while remaining > 0:
+                step = min(remaining, 1 / 60)
+                game.update(step)
+                remaining -= step
+            log_state()
+            if not game.lives:
+                state = "over"
+        elif state == "over":
+            game.update(dt)
+        audio.mix(state == "play" and game.player.throttle)
+        sky.draw(screen, dt, game is None)
+        if game:
+            ui.field(screen, game, dt if state in ("play", "over") else 0)
+        if state != "play":
+            ui.menu(screen, state, audio, game, reduced)
+        shake = (
+            int(game.shake) if game and not reduced and state in ("play", "over") else 0
+        )
+        offset = (random.randint(-shake, shake), random.randint(-shake, shake))
+        window.fill("black")
+        fade = max(0, fade - 420 * dt)
+        screen.set_alpha(int(255 - fade) if fade else None)
+        window.blit(screen, offset)
         pygame.display.flip()
-        log_state()
-        dt = clock.tick(60) / 1000
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    finally:
+        pygame.quit()

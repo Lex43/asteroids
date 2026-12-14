@@ -13,3 +13,4 @@ game_events.jsonl
 
 # Local backups
 *.groups-backup
+.void-best
