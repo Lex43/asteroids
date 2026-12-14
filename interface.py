@@ -5,6 +5,8 @@ from constants import VERSION, SCREEN_WIDTH as W, SCREEN_HEIGHT as H, BOMB_RADIU
 
 class Interface:
     def __init__(self):
+        self.pilot = ""
+        self.save_error = False
         self.fonts = {}
         self.veil = pygame.Surface((W, H))
         self.veil.fill((3, 4, 8))
@@ -67,7 +69,7 @@ class Interface:
             self.text(screen, "[ ENTER ]     LAUNCH", 574, 31)
             self.text(
                 screen,
-                "C    CONTROLS          O    SETTINGS          ESC    QUIT",
+                "H    HIGH SCORES        C    CONTROLS        O    SETTINGS        ESC    QUIT",
                 636,
                 21,
                 EMBER,
@@ -79,7 +81,14 @@ class Interface:
             lines = [
                 f"SCORE    {game.score:07}     /     BEST    {game.best:07}",
                 f"SECTOR    {game.wave:02}",
-                "R    RESTART       ESC    TITLE",
+                (
+                    "SAVE FAILED  /  SESSION ONLY"
+                    if self.save_error
+                    else f"PILOT    {self.pilot}"
+                )
+                if self.pilot
+                else "ENTER    SAVE YOUR SCORE",
+                "H    HIGH SCORES       R    RESTART       ESC    TITLE",
             ]
         elif state == "pause":
             heading = "SUSPENDED"
@@ -109,3 +118,40 @@ class Interface:
             self.text(
                 screen, line, 285 + i * 52, 25, EMBER if i == len(lines) - 1 else WHITE
             )
+
+    def leaderboard(self, screen, board, draft, pending):
+        screen.blit(self.veil, (0, 0))
+        if draft is not None:
+            self.text(screen, "PILOT NAME", 190, 62)
+            self.text(screen, draft + "_", 325, 50, ICE)
+            self.text(
+                screen,
+                "12 CHARACTERS    /    ENTER TO SAVE    /    ESC TO CANCEL",
+                430,
+                22,
+                EMBER,
+            )
+            if pending:
+                self.text(screen, f"SCORE   {pending[0]:07}", 510)
+            return
+        self.text(screen, "HIGH SCORES", 81, 62)
+        self.text(screen, "LOCAL    /    TOP TEN", 130, 21, EMBER)
+        for x, title in zip((356, 520, 740, 912), ("RANK", "PILOT", "SECTOR", "SCORE")):
+            self.text(screen, title, 183, 22, EMBER, x)
+        for rank, (name, (score, wave)) in enumerate(board.leaders(), 1):
+            color = ICE if name == board.name else WHITE
+            for x, value in zip(
+                (356, 520, 740, 912), (f"{rank:02}", name, f"{wave:02}", f"{score:07}")
+            ):
+                self.text(screen, value, 186 + rank * 36, 26, color, x)
+        if not board.records:
+            self.text(screen, "FINISH A FLIGHT TO SET THE FIRST RECORD", 335, 24)
+        status = (
+            f"ACTIVE PILOT    /    {board.name}"
+            if board.name
+            else "N    SET YOUR PILOT NAME"
+        )
+        if board.error:
+            status = "STORAGE ERROR    /    SESSION ONLY"
+        self.text(screen, status, 603, 25, ICE)
+        self.text(screen, "N    CHANGE PILOT          ESC    BACK", 660, 22, EMBER)

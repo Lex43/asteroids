@@ -11,11 +11,15 @@ from logger import log_event
 from player import Player
 from shot import Shot, Bomb
 
-RECORD = Path(__file__).with_name(".void-best")
+from scores import DATA
+
+RECORD = DATA / "best"
 
 
 def best_score():
     try:
+        if not RECORD.exists() and RECORD.parent == DATA:
+            return int(Path(__file__).with_name(".void-best").read_text())
         return int(RECORD.read_text())
     except (OSError, ValueError):
         return 0
@@ -141,6 +145,7 @@ class Game:
         if self.score > self.best:
             self.best = self.score
             try:
+                RECORD.parent.mkdir(parents=True, exist_ok=True)
                 RECORD.write_text(str(self.best))
             except OSError:
                 pass

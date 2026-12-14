@@ -29,6 +29,7 @@ class FlightTests(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.enterContext(patch.object(game, "RECORD", Path(folder.name) / "best"))
+        self.enterContext(patch("scores.DATA", Path(folder.name)))
         self.enterContext(patch("game.log_event"))
         self.enterContext(patch("asteroid.log_event"))
         self.run_game = Game(self.audio)
@@ -78,6 +79,8 @@ class FlightTests(unittest.TestCase):
                 self.assertGreater(child.velocity.length(), 100)
 
     def test_pickups_damage(self):
+        # Prevent a random replacement shield during the damage check.
+        self.enterContext(patch("game.random.random", return_value=1.0))
         g = self.run_game
         self.ship.grace = 0
         for name in ["SHIELD", "BOOST", "SPREAD"]:
@@ -138,3 +141,44 @@ class FlightTests(unittest.TestCase):
         self.assertIn("pause", states)
         self.assertIn("over", states)
         self.assertEqual(states[-1], "field")
+
+    def test_scores(self):
+        from scores import Scores
+
+        path = game.RECORD.with_name("test.json")
+        board = Scores(path)
+        board.save("Lex", (500, 2))
+        board.save("lex", (250, 1))
+        self.assertEqual(Scores(path).leaders(), [("Lex", (500, 2))])
+        for i in range(12):
+            board.save(str(i), (i, 1))
+        self.assertEqual(len(Scores(path).leaders()), 10)
+        self.assertEqual(Scores(path).name, "11")
+
+    def test_pilot_entry(self):
+        from scores import Scores
+
+        path = game.RECORD.with_name("test.json")
+        keys = iter(
+            ["h", "n", "f", "m", "x", "backspace", "return", "escape", "return"]
+        )
+
+        def events():
+            key = next(keys, None)
+            if not key:
+                return [pygame.event.Event(pygame.QUIT)]
+            return [
+                pygame.event.Event(
+                    pygame.KEYDOWN,
+                    key=pygame.key.key_code(key),
+                    unicode=key if len(key) == 1 else "",
+                )
+            ]
+
+        with (
+            patch("main.Scores", lambda: Scores(path)),
+            patch("pygame.event.get", events),
+            patch("main.log_state"),
+        ):
+            main.main()
+        self.assertEqual(Scores(path).name, "fm")

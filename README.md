@@ -1,4 +1,4 @@
-# VOID · v0.2.0
+# VOID · v0.3.0
 
 A lone ship crosses an eclipse. Clear each sector before the fragments close in.
 
@@ -59,7 +59,14 @@ on contact. Boost raises thrust and top speed. Rapid and spread replace one
 another. Each lasts twelve seconds. Life repairs one lost hull. Dying clears
 temporary effects. New waves increase the number and speed of rocks up to a cap.
 
-The local record is stored in `.void-best` beside the source. It lasts only for
+Press **H** on the title screen, then **N** to set a pilot name before playing.
+You can also press **Enter** after your first game to claim that score.
+Each completed run automatically updates your personal best. Switch pilots
+before handing the keyboard to a friend. Ties favor the higher sector.
+The top ten are local to your computer account. No scores are uploaded.
+
+Records live in `~/Library/Application Support/VOID` on macOS and
+`~/.void` elsewhere. Earlier unnamed records remain separate from the board. Changes last only for
 the session if saving fails. Settings reset at launch. Boot.dev logs are written
 in the working directory. The program creates its own graphics and audio.
 

@@ -1,3 +1,4 @@
+import sys
 import inspect
 import json
 import math
@@ -31,6 +32,8 @@ _start_time = datetime.now()
 
 
 def log_state() -> None:
+    if getattr(sys, "frozen", False):
+        return
     global _frame_count, _state_log_initialized
 
     # Stop logging after `_MAX_SECONDS` seconds
@@ -134,6 +137,8 @@ def log_state() -> None:
 
 
 def log_event(event_type: str, **details: object) -> None:
+    if getattr(sys, "frozen", False):
+        return
     global _event_log_initialized
 
     now = datetime.now()

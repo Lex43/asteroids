@@ -6,6 +6,7 @@ from game import Game
 from interface import Interface
 from logger import log_state
 from sound import Audio
+from scores import Scores
 
 SIZE = SCREEN_WIDTH, SCREEN_HEIGHT
 
@@ -29,6 +30,10 @@ def main():
     sky = Sky()
     ui = Interface()
     audio = Audio()
+    board = Scores()
+    draft = ""
+    origin = "title"
+    pending = None
     game = None
     state = previous = "title"
     fullscreen = reduced = False
@@ -43,7 +48,35 @@ def main():
             if event.type != pygame.KEYDOWN:
                 continue
             key = event.key
-            if key == pygame.K_f:
+            if state == "name":
+                if key == pygame.K_ESCAPE:
+                    state = previous
+                elif key == pygame.K_BACKSPACE:
+                    draft = draft[:-1]
+                elif key in (pygame.K_RETURN, pygame.K_KP_ENTER) and draft.strip():
+                    board.save(draft, pending)
+                    pending = None
+                    state = "scores"
+                    audio.play("pickup")
+                else:
+                    char = getattr(event, "unicode", "")
+                    if char and (char.isalnum() or char in " .-_"):
+                        draft = (draft + char)[:12]
+                continue
+            if state in ("title", "over") and key == pygame.K_h:
+                origin = state
+                state = "scores"
+            elif (state == "scores" and key == pygame.K_n) or (
+                state == "over" and pending is not None and key == pygame.K_RETURN
+            ):
+                previous = state
+                if state == "over":
+                    origin = "over"
+                draft = ""
+                state = "name"
+            elif state == "scores" and key == pygame.K_ESCAPE:
+                state = origin
+            elif key == pygame.K_f:
                 fullscreen = not fullscreen
                 window = display(fullscreen)
             elif key == pygame.K_m:
@@ -62,6 +95,7 @@ def main():
             elif (state == "title" and key == pygame.K_RETURN) or (
                 state == "over" and key == pygame.K_r
             ):
+                pending = None
                 game = Game(audio)
                 # Boot.dev inspects the calling function for local groups.
                 updatable, shots, asteroids = game.all, game.shots, game.rocks
@@ -78,6 +112,7 @@ def main():
             elif (state == "pause" and key == pygame.K_t) or (
                 state == "over" and key == pygame.K_ESCAPE
             ):
+                pending = None
                 state = "title"
                 game = None
             elif state == "title" and key == pygame.K_ESCAPE:
@@ -94,13 +129,21 @@ def main():
             log_state()
             if not game.lives:
                 state = "over"
+                pending = (game.score, game.wave)
+                if board.name:
+                    board.save(board.name, pending)
+                    pending = None
         elif state == "over":
             game.update(dt)
         audio.mix(state == "play" and game.player.throttle)
         sky.draw(screen, dt, game is None)
         if game:
             ui.field(screen, game, dt if state in ("play", "over") else 0)
-        if state != "play":
+        if state in ("scores", "name"):
+            ui.leaderboard(screen, board, draft if state == "name" else None, pending)
+        elif state != "play":
+            ui.pilot = board.name
+            ui.save_error = board.error
             ui.menu(screen, state, audio, game, reduced)
         shake = (
             int(game.shake) if game and not reduced and state in ("play", "over") else 0
