@@ -1,7 +1,7 @@
 import random
 import pygame
 from atmosphere import Sky
-from constants import SCREEN_WIDTH, SCREEN_HEIGHT
+from constants import SCREEN_WIDTH, SCREEN_HEIGHT, VERSION
 from game import Game
 from interface import Interface
 from logger import log_state
@@ -22,7 +22,7 @@ def display(fullscreen):
 def main():
     pygame.mixer.pre_init(22050, -16, 1, 512, allowedchanges=0)
     pygame.init()
-    pygame.display.set_caption("VOID")
+    pygame.display.set_caption(f"VOID  v{VERSION}")
     window = display(False)
     screen = pygame.Surface(SIZE)
     clock = pygame.time.Clock()

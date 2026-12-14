@@ -1,9 +1,20 @@
-# VOID
+# VOID · v0.2.0
 
 A lone ship crosses an eclipse. Clear each sector before the fragments close in.
 
 VOID started as my Boot.dev Asteroids project. The original lives on the
 `bootdev-original` branch at `1db797e`. The enhanced game lives on `void-enhanced`.
+
+## How I built VOID
+
+I built the original Asteroids game while learning Python through Boot.dev.
+For VOID, I wanted the player to feel alone in the shadow of an eclipse.
+I set the visual direction, chose the flight mechanics and weapons, and
+worked with OpenAI Codex to turn that brief into a playable game.
+
+Codex wrote much of the enhanced Python code, including the procedural
+art and sound, and wrote and ran automated tests. I’m using this version
+to study how the code shapes what you see, hear and feel in flight.
 
 ## Run
 

@@ -1,6 +1,6 @@
 import pygame
 from atmosphere import WHITE, EMBER, ICE, logo
-from constants import SCREEN_WIDTH as W, SCREEN_HEIGHT as H, BOMB_RADIUS
+from constants import VERSION, SCREEN_WIDTH as W, SCREEN_HEIGHT as H, BOMB_RADIUS
 
 
 class Interface:
@@ -56,6 +56,7 @@ class Interface:
     def menu(self, screen, state, audio, game, reduced):
         if state == "title":
             logo(screen)
+            self.text(screen, f"v{VERSION}", 686, 18, EMBER)
             self.text(
                 screen,
                 "D E E P    S P A C E      /      S U R V I V A L",
