@@ -1,0 +1,15 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+game_state.jsonl
+game_events.jsonl
+
+# Local backups
+*.groups-backup
